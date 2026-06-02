@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PodBrief AI - Multilingual Podcast Summarizer</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col">
+
+    <header class="border-b border-slate-800 bg-slate-900/50 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 p-2 rounded-lg text-white font-bold tracking-wider text-sm shadow-indigo-500/20 shadow-md">
+                    PB
+                </div>
+                <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">PodBrief AI</span>
+            </div>
+            <div>
+                <button id="settingsBtn" class="text-sm text-slate-400 hover:text-white flex items-center space-x-1 border border-slate-700 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+                    <span>⚙️ Setup Webhook</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <section class="lg:col-span-4 space-y-6">
+            <div class="bg-slate-800/50 border border-slate-800 rounded-2xl p-6 backdrop-blur">
+                <h2 class="text-lg font-semibold text-white mb-4">Summarize Podcast</h2>
+                
+                <form id="summarizerForm" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">Podcast Audio URL</label>
+                        <input type="url" id="podcastUrl" required placeholder="https://example.com/podcast.mp3" 
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">Target Language</label>
+                        <select id="targetLanguage" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                            <option value="English">English</option>
+                            <option value="Spanish">Español (Spanish)</option>
+                            <option value="French">Français (French)</option>
+                            <option value="German">Deutsch (German)</option>
+                            <option value="Hindi">हिन्दी (Hindi)</option>
+                            <option value="Chinese">中文 (Chinese)</option>
+                            <option value="Arabic">العربية (Arabic)</option>
+                            <option value="Portuguese">Português (Portuguese)</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm py-3 rounded-xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center space-x-2">
+                        <span>Generate Summary</span>
+                    </button>
+                </form>
+            </div>
+
+            <div class="bg-slate-800/30 border border-slate-800/60 rounded-xl p-4 text-xs text-slate-400 space-y-1">
+                <p class="font-medium text-slate-300">💡 How it works:</p>
+                <p>1. Paste an MP3 link or a compatible podcast feed URL.</p>
+                <p>2. The AI transcribes the native tongue automatically.</p>
+                <p>3. It translates and structures the output into your target language.</p>
+            </div>
+        </section>
+
+        <section class="lg:col-span-8 flex flex-col">
+            <div class="bg-slate-800/40 border border-slate-800 rounded-2xl p-6 flex-1 flex flex-col min-h-[400px]">
+                
+                <div id="emptyState" class="flex-1 flex flex-col items-center justify-center text-center p-8">
+                    <div class="w-16 h-16 bg-slate-800 rounded-full flex items-center justify-center text-2xl mb-4 text-slate-400">🎙️</div>
+                    <h3 class="text-base font-semibold text-white">No summary generated yet</h3>
+                    <p class="text-sm text-slate-400 max-w-sm mt-1">Enter a podcast link on the left panel to transcribe, highlight, and translate key insights instantly.</p>
+                </div>
+
+                <div id="loadingState" class="hidden flex-1 flex flex-col items-center justify-center text-center p-8 space-y-4">
+                    <div class="animate-spin rounded-full h-10 w-10 border-2 border-indigo-500 border-t-transparent"></div>
+                    <div>
+                        <h3 class="text-base font-semibold text-white">AI is listening to your podcast...</h3>
+                        <p class="text-sm text-slate-400 max-w-xs mt-1">This takes a minute or two as we transcribe, translate, and extract core highlights.</p>
+                    </div>
+                </div>
+
+                <div id="outputContent" class="hidden space-y-8 flex-1">
+                    <div class="border-b border-slate-800 pb-6">
+                        <div class="flex items-center space-x-2 text-xs font-semibold text-indigo-400 uppercase tracking-wider mb-2">
+                            <span>📝</span> <span>Brief Description</span>
+                        </div>
+                        <p id="outDescription" class="text-slate-200 text-lg leading-relaxed font-light"></p>
+                    </div>
+
+                    <div class="border-b border-slate-800 pb-6">
+                        <div class="flex items-center space-x-2 text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-3">
+                            <span>✨</span> <span>Important Highlights</span>
+                        </div>
+                        <ul id="outHighlights" class="space-y-3 text-slate-300 text-sm list-none pl-0">
+                            </ul>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center space-x-2 text-xs font-semibold text-amber-400 uppercase tracking-wider mb-2">
+                            <span>💡</span> <span>Complex Topics Made Simple (ELI15)</span>
+                        </div>
+                        <div class="bg-amber-500/5 border border-amber-500/10 rounded-xl p-5 text-slate-300 text-sm leading-relaxed" id="outEli15">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <div id="webhookModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 w-full max-w-md rounded-2xl p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in duration-150">
+            <div>
+                <h3 class="text-lg font-bold text-white">No-Code Connection Setup</h3>
+                <p class="text-xs text-slate-400 mt-1">Paste your Make.com, Zapier, or custom automation webhook endpoint URL below.</p>
+            </div>
+            <div>
+                <label class="block text-xs font-medium uppercase text-slate-400 mb-2">Webhook Endpoint URL</label>
+                <input type="url" id="webhookUrl" placeholder="https://hook.make.com/xxxxxxxxxxxxxxxx" 
+                    class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="flex items-center justify-end space-x-3 pt-2">
+                <button id="closeModalBtn" class="text-sm text-slate-400 hover:text-white px-4 py-2 transition">Cancel</button>
+                <button id="saveModalBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm px-4 py-2 rounded-xl transition">Save Endpoint</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const settingsBtn = document.getElementById('settingsBtn');
+        const webhookModal = document.getElementById('webhookModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const saveModalBtn = document.getElementById('saveModalBtn');
+        const webhookUrlInput = document.getElementById('webhookUrl');
+        
+        const summarizerForm = document.getElementById('summarizerForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const emptyState = document.getElementById('emptyState');
+        const loadingState = document.getElementById('loadingState');
+        const outputContent = document.getElementById('outputContent');
+
+        // Output fields
+        const outDescription = document.getElementById('outDescription');
+        const outHighlights = document.getElementById('outHighlights');
+        const outEli15 = document.getElementById('outEli15');
+
+        // Initial check for Webhook URL in LocalStorage
+        let targetWebhook = localStorage.getItem('pod_brief_webhook') || '';
+        webhookUrlInput.value = targetWebhook;
+
+        // Modal Controls
+        settingsBtn.addEventListener('click', () => webhookModal.classList.remove('hidden'));
+        closeModalBtn.addEventListener('click', () => webhookModal.classList.add('hidden'));
+        saveModalBtn.addEventListener('click', () => {
+            localStorage.setItem('pod_brief_webhook', webhookUrlInput.value.trim());
+            targetWebhook = webhookUrlInput.value.trim();
+            webhookModal.classList.add('hidden');
+            alert('Webhook target successfully configured!');
+        });
+
+        // Form Submit Handler
+        summarizerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!targetWebhook) {
+                alert('Please click "Setup Webhook" at the top right to configure your Make.com backend endpoint first!');
+                webhookModal.classList.remove('hidden');
+                return;
+            }
+
+            const podcastUrl = document.getElementById('podcastUrl').value;
+            const targetLanguage = document.getElementById('targetLanguage').value;
+
+            // UI Adjustments for Loading state
+            emptyState.classList.add('hidden');
+            outputContent.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'Processing via AI...';
+
+            try {
+                // Send standard JSON payload to your No-Code Webhook integration platform
+                const response = await fetch(targetWebhook, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        audioUrl: podcastUrl,
+                        language: targetLanguage
+                    })
+                });
+
+                if (!response.ok) throw new Error('Network error or invalid webhook endpoint.');
+
+                const data = await response.json();
+
+                /* EXPECTED JSON FORMAT FROM YOUR NO-CODE WORKFLOW (Make/Zapier):
+                  {
+                     "description": "Text here",
+                     "highlights": ["Highlight one", "Highlight two", "Highlight three"],
+                     "eli15": "Simple explanation text here"
+                  }
+                */
+
+                // Inject structured output back to UI dashboard views
+                outDescription.innerText = data.description || 'No description returned.';
+                
+                outHighlights.innerHTML = '';
+                if(data.highlights && Array.isArray(data.highlights)) {
+                    data.highlights.forEach(highlight => {
+                        const li = document.createElement('li');
+                        li.className = "flex items-start space-x-3";
+                        li.innerHTML = `<span class="text-emerald-500 mt-0.5">✓</span> <span class="text-slate-300">${highlight}</span>`;
+                        outHighlights.appendChild(li);
+                    });
+                } else {
+                    outHighlights.innerHTML = `<li class="text-slate-500">No core highlights processed.</li>`;
+                }
+
+                outEli15.innerText = data.eli15 || 'No simple explanation provided.';
+
+                // Show Content view
+                loadingState.classList.add('hidden');
+                outputContent.classList.remove('hidden');
+
+            } catch (error) {
+                console.error(error);
+                alert('Oops! Failed to connect to backend processing pipeline. Double check your custom automation setup configuration.');
+                loadingState.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerText = 'Generate Summary';
+            }
+        });
+    </script>
+</body>
+</html>
